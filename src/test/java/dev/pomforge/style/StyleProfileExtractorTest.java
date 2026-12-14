@@ -3,6 +3,7 @@ package dev.pomforge.style;
 import dev.pomforge.model.TargetLanguage;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -68,5 +69,17 @@ class StyleProfileExtractorTest {
     void rejectsMixedLanguages() {
         assertThrows(IllegalArgumentException.class, () -> StyleProfileExtractor.fromFiles(
                 List.of(SAMPLES.resolve("java/LoginPage.java"), SAMPLES.resolve("python/login_page.py"))));
+    }
+
+    @Test
+    void handlesWindowsLineEndings() throws Exception {
+        Path crlf = Files.createTempFile("login_page", ".py");
+        try {
+            Files.writeString(crlf, Files.readString(SAMPLES.resolve("python/login_page.py")).replace("\r\n", "\n").replace("\n", "\r\n"));
+            StyleProfile p = StyleProfileExtractor.fromFiles(List.of(crlf));
+            assertEquals("from pages.base_page import BasePage", p.baseClassImport);
+        } finally {
+            Files.deleteIfExists(crlf);
+        }
     }
 }

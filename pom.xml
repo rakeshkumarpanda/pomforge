@@ -31,6 +31,19 @@
     <junit.version>5.14.5</junit.version>
   </properties>
 
+  <dependencyManagement>
+    <dependencies>
+      <!-- Pulled in by anthropic-java. Pinned past GHSA-ccrj-gw8r-854m (fixed in 1.67.0). -->
+      <dependency>
+        <groupId>io.opentelemetry</groupId>
+        <artifactId>opentelemetry-bom</artifactId>
+        <version>1.69.0</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
+
   <dependencies>
     <dependency>
       <groupId>com.microsoft.playwright</groupId>

@@ -42,7 +42,7 @@ public final class StyleProfileExtractor {
         for (Path p : samples) {
             TargetLanguage l = TargetLanguage.fromFileName(p.getFileName().toString());
             if (l != lang) throw new IllegalArgumentException("All samples must use the same language. " + p.getFileName() + " is " + l);
-            sources.add(Files.readString(p));
+            sources.add(Files.readString(p).replace("\r\n", "\n").replace('\r', '\n'));
         }
         StyleProfile profile = fromSources(lang, sources);
         samples.forEach(p -> profile.learnedFrom.add(p.getFileName().toString()));

@@ -23,7 +23,7 @@ public final class LocatorParser {
 
     public static List<ExistingLocator> parse(String source) {
         List<ExistingLocator> out = new ArrayList<>();
-        String[] lines = source.split("\n", -1);
+        String[] lines = source.replace("\r\n", "\n").split("\n", -1);
         String lastGetter = "";
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
