@@ -9,6 +9,12 @@ TYPE="${1:?installer type}"
 DEST="${2:-target/installer}"
 VERSION=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version 2>/dev/null | grep -v Picked | tail -n1)
 VERSION="${VERSION%-SNAPSHOT}"
+APP_VERSION="$VERSION"
+# macOS bundles reject a version that starts with 0. The app still shows the real version
+# (from version.properties) and the installer file names use it. Only the bundle field differs.
+if [[ "$(uname -s)" == "Darwin" && "$VERSION" == 0.* ]]; then
+  APP_VERSION="1.${VERSION#0.}"
+fi
 JAR="pomforge-${VERSION}.jar"
 OS="$(uname -s)"
 
@@ -22,7 +28,7 @@ ARGS=(
   --main-jar "$JAR"
   --main-class dev.pomforge.app.PomForgeApp
   --name POMForge
-  --app-version "$VERSION"
+  --app-version "$APP_VERSION"
   --vendor "POMForge"
   --description "Generates validated Playwright page objects from a live web page"
   --copyright "Apache License 2.0"
