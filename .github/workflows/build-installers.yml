@@ -58,8 +58,11 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          choco install wixtoolset --version 3.14.1 -y --no-progress
-          "C:\Program Files (x86)\WiX Toolset v3.14\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          # Newer runner images ship WiX 3.14 already. Install it only when it is missing.
+          $bin = "C:\Program Files (x86)\WiX Toolset v3.14\bin"
+          if (-not (Test-Path "$bin\candle.exe")) { choco install wixtoolset -y --no-progress }
+          if (-not (Test-Path "$bin\candle.exe")) { throw "WiX 3.14 not found at $bin" }
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Append
 
       - name: Build application jars
         run: mvn -B -q -DskipTests package
