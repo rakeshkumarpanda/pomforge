@@ -1,0 +1,111 @@
+# Builds and checks a native installer on each OS. Called by ci.yml for every change and by release.yml for tags.
+name: Build installers
+
+on:
+  workflow_call:
+    inputs:
+      upload-name-prefix:
+        type: string
+        default: installers
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.label }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: Linux x64
+            driver: linux
+            types: deb rpm
+            asset: linux-x64
+          - os: windows-latest
+            label: Windows x64
+            driver: win32_x64
+            types: msi
+            asset: windows-x64
+          - os: macos-latest
+            label: macOS Apple silicon
+            driver: mac-arm64
+            types: dmg
+            asset: macos-arm64
+          - os: macos-15-intel
+            label: macOS Intel
+            driver: mac
+            types: dmg
+            asset: macos-x64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Install packaging tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot rpm
+
+      - name: Install WiX 3 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install wixtoolset --version 3.14.1 -y --no-progress
+          "C:\Program Files (x86)\WiX Toolset v3.14\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Build application jars
+        run: mvn -B -q -DskipTests package
+
+      - name: Keep only this platform's Playwright driver
+        run: java packaging/TrimDriver.java target/package/driver-bundle-*.jar ${{ matrix.driver }}
+
+      - name: Build app image
+        run: packaging/jpackage.sh app-image target/app-image
+
+      - name: Smoke test the packaged app
+        run: |
+          cd src/test/resources/benchmark
+          (python3 -m http.server 8765 || python -m http.server 8765) >/dev/null 2>&1 &
+          cd -
+          sleep 3
+          packaging/smoke-test.sh target/app-image http://127.0.0.1:8765/login.html
+
+      - name: Build installers
+        run: |
+          for t in ${{ matrix.types }}; do packaging/jpackage.sh "$t" target/dist; done
+
+      - name: Add a portable zip of the app image
+        run: |
+          VERSION=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version | tail -n1)
+          cd target/app-image
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            7z a -tzip "../dist/POMForge-${VERSION}-${{ matrix.asset }}-portable.zip" POMForge >/dev/null
+          else
+            zip -qry "../dist/POMForge-${VERSION}-${{ matrix.asset }}-portable.zip" .
+          fi
+
+      - name: Name installers by platform
+        run: |
+          cd target/dist
+          for f in *; do
+            case "$f" in *portable.zip) continue ;; esac
+            ext="${f##*.}"
+            VERSION=$(cd ../.. && mvn -q -DforceStdout help:evaluate -Dexpression=project.version | tail -n1)
+            mv "$f" "POMForge-${VERSION}-${{ matrix.asset }}.${ext}"
+          done
+          ls -la
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.upload-name-prefix }}-${{ matrix.asset }}
+          path: target/dist/*
+          if-no-files-found: error
+          retention-days: 14

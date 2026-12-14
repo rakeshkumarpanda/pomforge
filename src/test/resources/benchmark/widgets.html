@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Widgets - Practice Lab</title>
+<style>.panel[hidden]{display:none}</style></head>
+<body>
+<main>
+  <h1>Widgets</h1>
+  <div role="tablist" aria-label="Account sections">
+    <button role="tab" aria-selected="true" aria-controls="p1" id="t1">Profile</button>
+    <button role="tab" aria-selected="false" aria-controls="p2" id="t2">Billing</button>
+  </div>
+  <div class="panel" id="p1" role="tabpanel"><label for="nick">Nickname</label><input id="nick"></div>
+  <div class="panel" id="p2" role="tabpanel" hidden><button>Update card</button></div>
+  <button aria-expanded="false" aria-controls="faq" id="faq-toggle">Show FAQ</button>
+  <div id="faq" hidden><a href="/refunds">Refund policy</a></div>
+  <iframe title="Newsletter" srcdoc="<html><body><label for='nl'>Your email</label><input id='nl' type='email'><button>Subscribe</button></body></html>" style="width:400px;height:120px"></iframe>
+  <rating-widget></rating-widget>
+  <script>
+    document.querySelectorAll('[role=tab]').forEach(t => t.addEventListener('click', () => {
+      document.querySelectorAll('[role=tab]').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+      document.querySelectorAll('.panel').forEach(p => p.hidden = p.id !== t.getAttribute('aria-controls'));
+    }));
+    document.getElementById('faq-toggle').addEventListener('click', e => {
+      const open = e.target.getAttribute('aria-expanded') === 'true';
+      e.target.setAttribute('aria-expanded', String(!open));
+      document.getElementById('faq').hidden = open;
+    });
+    customElements.define('rating-widget', class extends HTMLElement {
+      connectedCallback() {
+        const root = this.attachShadow({mode: 'open'});
+        root.innerHTML = '<span>Rate us</span><button data-testid="rate-5">5 stars</button><button data-testid="rate-1">1 star</button>';
+      }
+    });
+  </script>
+</main>
+</body>
+</html>

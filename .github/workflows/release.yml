@@ -1,0 +1,55 @@
+# Push a tag such as v0.1.0 to publish a release. The tag must match the version in pom.xml.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Tag matches pom.xml version
+        run: |
+          POM=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version | tail -n1)
+          TAG="${GITHUB_REF_NAME#v}"
+          if [[ "$POM" != "$TAG" ]]; then echo "Tag $GITHUB_REF_NAME does not match pom.xml version $POM"; exit 1; fi
+      - name: Unit and browser tests
+        run: mvn -B -Pbrowser-tests verify
+
+  installers:
+    needs: check-version
+    uses: ./.github/workflows/build-installers.yml
+    with:
+      upload-name-prefix: release
+
+  publish:
+    needs: installers
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "POMForge ${GITHUB_REF_NAME#v}" \
+            --notes-file docs/release-notes/${GITHUB_REF_NAME}.md
