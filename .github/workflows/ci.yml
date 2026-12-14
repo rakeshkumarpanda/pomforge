@@ -44,6 +44,6 @@ jobs:
             target/ui-screens
           retention-days: 14
 
+  # Runs alongside the tests so a slow runner on one OS does not hold back the installers.
   installers:
-    needs: test
     uses: ./.github/workflows/build-installers.yml
