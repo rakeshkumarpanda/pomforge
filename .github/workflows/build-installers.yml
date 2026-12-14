@@ -76,9 +76,10 @@ jobs:
       - name: Smoke test the packaged app
         run: |
           cd src/test/resources/benchmark
-          (python3 -m http.server 8765 || python -m http.server 8765) >/dev/null 2>&1 &
+          (python3 -m http.server 8765 --bind 127.0.0.1 || python -m http.server 8765 --bind 127.0.0.1) >/dev/null 2>&1 &
           cd -
-          sleep 3
+          for i in $(seq 1 20); do curl -sf -o /dev/null http://127.0.0.1:8765/login.html && break; sleep 1; done
+          curl -sf -o /dev/null http://127.0.0.1:8765/login.html || { echo "Fixture server did not start"; exit 1; }
           packaging/smoke-test.sh target/app-image http://127.0.0.1:8765/login.html
 
       - name: Build installers
