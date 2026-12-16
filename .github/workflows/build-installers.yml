@@ -29,7 +29,7 @@ jobs:
             driver: win32_x64
             types: msi
             asset: windows-x64
-          - os: macos-latest
+          - os: macos-15
             label: macOS Apple silicon
             driver: mac-arm64
             types: dmg
