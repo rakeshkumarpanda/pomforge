@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sign in - Practice Lab</title>
+<style>body{font-family:sans-serif;margin:40px} .err{color:#b00;display:none} .err.show{display:block}</style></head>
+<body>
+<header><nav aria-label="Main"><a href="/">Home</a> <a href="/shop.html">Shop</a> <a href="/forms.html">Forms</a></nav></header>
+<main>
+  <h1>Sign in to your account</h1>
+  <p>Logged in last time as john.doe@example.com</p>
+  <form id="login-form" onsubmit="event.preventDefault(); document.getElementById('err').classList.add('show');">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password">
+    <label><input type="checkbox" name="remember"> Remember me</label>
+    <button type="submit" data-testid="login-submit">Sign in</button>
+    <a href="/forgot">Forgot password?</a>
+    <div id="err" class="err" role="alert">Invalid username or password</div>
+  </form>
+</main>
+<footer><a href="/privacy">Privacy</a> <a href="/terms">Terms</a></footer>
+</body>
+</html>

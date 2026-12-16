@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Registration form - Practice Lab</title></head>
+<body>
+<main>
+  <h1>Student registration</h1>
+  <form>
+    <label for="first">First name</label><input id="first" name="firstName" placeholder="First name">
+    <label for="last">Last name</label><input id="last" name="lastName" placeholder="Last name">
+    <label for="email">Email</label><input id="email" type="email" placeholder="name@example.com">
+    <fieldset><legend>Gender</legend>
+      <label><input type="radio" name="gender" value="m"> Male</label>
+      <label><input type="radio" name="gender" value="f"> Female</label>
+      <label><input type="radio" name="gender" value="o"> Other</label>
+    </fieldset>
+    <label for="state">State</label>
+    <select id="state" name="state"><option>Select state</option><option>Odisha</option><option>Karnataka</option></select>
+    <label><input type="checkbox" id="terms" name="terms"> I accept the terms</label>
+    <textarea aria-label="Address" name="address"></textarea>
+    <input type="submit" value="Submit">
+  </form>
+</main>
+</body>
+</html>

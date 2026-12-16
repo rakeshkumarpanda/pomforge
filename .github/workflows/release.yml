@@ -1,0 +1,93 @@
+# Publishes a GitHub release with the installers for every OS.
+# It runs on every push to main and publishes only when the version in pom.xml has no release yet,
+# so raising the version and merging is all a release needs. Pushing a tag such as v0.1.0 also works.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Is this a new version?
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          POM=$(mvn -q -DforceStdout help:evaluate -Dexpression=project.version | tail -n1)
+          TAG="v${POM%-SNAPSHOT}"
+          if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$TAG" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match pom.xml version $POM"; exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if [[ "$POM" == *-SNAPSHOT ]] || gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"; echo "$TAG already released, nothing to do"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"; echo "Releasing $TAG"
+          fi
+
+  test:
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Unit and browser tests
+        run: mvn -B -Pbrowser-tests verify
+
+  installers:
+    needs: test
+    uses: ./.github/workflows/build-installers.yml
+    with:
+      upload-name-prefix: release
+      apple-silicon: true
+
+  publish:
+    needs: [version, installers]
+    # Publish the installers that were built even if one platform is slow or fails.
+    if: ${{ !cancelled() && needs.version.outputs.new == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --latest \
+            --title "POMForge ${TAG#v}" \
+            --notes-file "docs/release-notes/${TAG}.md"

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Shop - Practice Lab</title></head>
+<body>
+<header><nav aria-label="Main"><a href="/">Home</a> <a href="/shop.html">Shop</a></nav>
+  <button class="css-1x2y3z" id="cart-83af2c1" aria-label="Open cart">Cart (0)</button></header>
+<main>
+  <h1>Products</h1>
+  <label for="search">Search products</label><input id="search" type="search" placeholder="Type a product name">
+  <select id="sort" aria-label="Sort by"><option value="az">Name A to Z</option><option value="price">Price</option></select>
+  <ul>
+    <li class="card"><h2>Backpack</h2><span>$29.99</span><button class="btn add">Add to cart</button></li>
+    <li class="card"><h2>Bike Light</h2><span>$9.99</span><button class="btn add">Add to cart</button></li>
+    <li class="card"><h2>Bolt T-Shirt</h2><span>$15.99</span><button class="btn add">Add to cart</button></li>
+    <li class="card"><h2>Fleece Jacket</h2><span>$49.99</span><button class="btn add">Add to cart</button></li>
+  </ul>
+  <div id="ember1234" class="sc-AxjAm" role="status" data-reactid="17">Free delivery over $50</div>
+  <script>
+    // Generated id that changes on every load
+    document.querySelector('main').insertAdjacentHTML('beforeend', '<button id="promo-' + Math.random().toString(36).slice(2) + '">Show deals</button>');
+  </script>
+</main>
+</body>
+</html>
