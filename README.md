@@ -9,7 +9,8 @@ Download the installer for your computer from the [Releases page](https://github
 | Computer | File |
 |---|---|
 | Windows 10 or 11 | `POMForge-<version>-windows-x64.msi` |
-| macOS, Intel or Apple silicon | `POMForge-<version>-macos-x64.dmg` |
+| macOS on Apple silicon (M1 to M4) | `POMForge-<version>-macos-arm64.dmg` |
+| macOS on Intel | `POMForge-<version>-macos-x64.dmg` |
 | Ubuntu, Debian | `POMForge-<version>-linux-x64.deb` |
 | Fedora, RHEL | `POMForge-<version>-linux-x64.rpm` |
 | Any of the above, no install | `POMForge-<version>-<platform>-portable.zip` |
@@ -20,7 +21,7 @@ The builds are not code signed yet. The first time you open the app:
 
 * Windows may show "Windows protected your PC". Click "More info", then "Run anyway".
 * macOS blocks the app the first time. Open System Settings, Privacy and Security, and click "Open Anyway" next to POMForge.
-* On Apple silicon Macs the app runs through Rosetta. Accept if macOS offers to install it. A native Apple silicon build can be made from source with `packaging/jpackage.sh` (see Build from source).
+* The Intel Mac build also runs on Apple silicon through Rosetta, if you ever need it.
 
 ## First run
 
@@ -69,6 +70,10 @@ mvn verify -Pbrowser-tests    # also runs the browser tests
 java packaging/TrimDriver.java target/package/driver-bundle-*.jar mac-arm64   # or linux, mac, win32_x64
 packaging/jpackage.sh dmg target/installer                                    # or app-image, msi, deb, rpm
 ```
+
+## Releasing
+
+Raise the version in `pom.xml`, add `docs/release-notes/v<version>.md`, and merge to main. The Release workflow sees a version with no release yet, runs the tests, builds the installers on every OS and publishes them on the Releases page.
 
 ## Licence
 

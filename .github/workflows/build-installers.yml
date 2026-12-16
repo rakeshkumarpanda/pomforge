@@ -1,4 +1,4 @@
-# Builds and checks a native installer on each OS. Called by ci.yml for every change and by release.yml for tags.
+# Builds and checks a native installer on each OS. Called by ci.yml for every change and by release.yml for releases.
 name: Build installers
 
 on:
@@ -7,6 +7,10 @@ on:
       upload-name-prefix:
         type: string
         default: installers
+      apple-silicon:
+        description: Also build the native Apple silicon installer
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,26 +21,10 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # Apple silicon runners are often not assigned on pull requests, so the native Apple silicon
+      # installer is built only when asked (release.yml asks for it).
       matrix:
-        include:
-          - os: ubuntu-latest
-            label: Linux x64
-            driver: linux
-            types: deb rpm
-            asset: linux-x64
-          - os: windows-latest
-            label: Windows x64
-            driver: win32_x64
-            types: msi
-            asset: windows-x64
-          # A native Apple silicon build (os: macos-15, driver: mac-arm64, asset: macos-arm64) is
-          # left out for now because GitHub did not assign this repository an arm64 macOS runner.
-          # The Intel build runs on Apple silicon through Rosetta.
-          - os: macos-15-intel
-            label: macOS Intel
-            driver: mac
-            types: dmg
-            asset: macos-x64
+        include: ${{ fromJSON(inputs.apple-silicon && '[{"os":"ubuntu-latest","label":"Linux x64","driver":"linux","types":"deb rpm","asset":"linux-x64"},{"os":"windows-latest","label":"Windows x64","driver":"win32_x64","types":"msi","asset":"windows-x64"},{"os":"macos-15-intel","label":"macOS Intel","driver":"mac","types":"dmg","asset":"macos-x64"},{"os":"macos-latest","label":"macOS Apple silicon","driver":"mac-arm64","types":"dmg","asset":"macos-arm64"}]' || '[{"os":"ubuntu-latest","label":"Linux x64","driver":"linux","types":"deb rpm","asset":"linux-x64"},{"os":"windows-latest","label":"Windows x64","driver":"win32_x64","types":"msi","asset":"windows-x64"},{"os":"macos-15-intel","label":"macOS Intel","driver":"mac","types":"dmg","asset":"macos-x64"}]') }}
     defaults:
       run:
         shell: bash
